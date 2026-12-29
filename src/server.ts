@@ -887,7 +887,9 @@ export function createEssayMcpServer(store: EssayStore = new FileStore(),
     },
     async () => {
       const answers = sortAnswers(await store.listAnswers());
-      return { structuredContent: { answers },
+      // Summaries only: full sections of a large library exceed client result limits; read_answer returns them.
+      return { structuredContent: { answers: answers.map(({ id, templateId, title, exam, questionNo, version, updatedAt }) =>
+          ({ id, templateId, title, exam, questionNo, version, updatedAt })) },
         content: textContent([`目前有 ${answers.length} 份已儲存答案。`, ...describeAnswerList(answers)].join("\n")) };
     },
   );

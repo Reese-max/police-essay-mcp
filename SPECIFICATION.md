@@ -165,7 +165,7 @@ MCP 後端是唯一的行數真相來源。模型可以產生內容與提出修�
 | --- | --- | --- |
 | `list_templates` | 列出可用模板 | 否 |
 | `load_exam_paper` | 讀模板，或依 `answerId` 載入答案與版面 | 否 |
-| `list_answers` | 列出已儲存答案 | 否 |
+| `list_answers` | 列出已儲存答案的摘要（不含題目與內文） | 否 |
 | `create_answer` | 建立答案文件，可附 sections、exam、questionNo、lineTargets（版本 1） | 是 |
 | `create_answers` | 1–10 題共用建立流程，全數驗證後依序儲存，逐題摘要；essay.write | 是 |
 | `read_answer` | 讀完整 sections、版本、逐行結果與版面報告，不掛載畫板 | 否 |

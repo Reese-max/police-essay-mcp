@@ -233,3 +233,22 @@ test("export_answer keeps the files already made when one format fails, and pass
     }
   });
 });
+
+test("list_answers returns summaries without answer text", async () => {
+  await withStore(async (store) => {
+    const answer = { ...sample(), question: "請說明可行性評估。", exam: "114年警察特考", questionNo: 2 } as AnswerDocument;
+    await store.saveAnswer(answer);
+    await store.saveAnswer(sample("未分類題"));
+    const client = await connect(store);
+    try {
+      const result = await client.callTool({ name: "list_answers", arguments: {} });
+      assert.equal(result.isError, undefined, text(result));
+      const { answers } = result.structuredContent as { answers: Array<Record<string, unknown>> };
+      const saved = await store.getAnswer(answer.id);
+      assert.deepEqual(answers[0], { id: saved.id, templateId: saved.templateId, title: saved.title, exam: saved.exam,
+        questionNo: saved.questionNo, version: saved.version, updatedAt: saved.updatedAt });
+      assert.deepEqual(Object.keys(answers[1]).sort(), ["id", "templateId", "title", "updatedAt", "version"]);
+      assert.ok(!JSON.stringify(result).includes("政府建置資訊系統"), "answer text must stay out of the list");
+    } finally { await client.close(); }
+  });
+});

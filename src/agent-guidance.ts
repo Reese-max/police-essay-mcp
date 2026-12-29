@@ -16,7 +16,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
   read_answer: "Read the complete answer, section IDs, current version and rendered lines; no canvas. Before compression obtain the full original, not just a layout summary; reuse full text already available.",
   load_exam_paper: "Load template geometry and formatting rules. Before allocating proportional line targets, load the suitable known/default template if its capacity is not already available; no preceding list_templates is needed. Layout summaries are not full original text or substitutes for per-answer check_layout.",
   list_templates: "List templates only when choosing a non-default paper (ids are paper specs, not subject tags); omitting templateId selects the 165 original paper.",
-  list_answers: "Find saved answers grouped by exam and ordered by question number. Reuse a known answerId instead of listing again.",
+  list_answers: "Find saved answers grouped by exam and ordered by question number; summaries only, use read_answer for the text. Reuse a known answerId instead of listing again.",
   update_answer_info: "Edit title, exam, question number, question or layout options at expectedVersion. templateId switches to a same-layout template (e.g. 165 standard or handwriting font).",
   duplicate_answer: "Copy content, formatting and targets into an independent version-1 answer; do not duplicate merely to edit the original.",
   export_answer: "Export pinned answers as Word and PDF by default; TXT is also available. First check_layout at the final version; pin that checked version and provide both returned download links without another confirmation.",

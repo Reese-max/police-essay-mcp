@@ -137,7 +137,7 @@ export const DESCRIPTION_CHANGES: Record<string, { before: string; after: string
   },
   "list_answers": {
     "before": "Use this when the user wants to find saved essay answers that can be reopened or edited.",
-    "after": "Find saved answers grouped by exam and ordered by question number. Reuse a known answerId instead of listing again."
+    "after": "Find saved answers grouped by exam and ordered by question number; summaries only, use read_answer for the text. Reuse a known answerId instead of listing again."
   },
   "list_templates": {
     "before": "Use this when the user wants to inspect available essay answer-sheet templates before creating an answer.",
