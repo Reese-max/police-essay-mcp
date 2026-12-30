@@ -169,7 +169,7 @@ test("OAuth HTTP discovery, challenge, independent scopes and principal isolatio
     const bob = await connect(base, jwt({ sub: "bob" })); clients.push(bob);
     assert.equal((await bob.callTool({ name: "get_exam_progress", arguments: { examId } })).isError, true);
     assert.equal((await bob.callTool({ name: "read_answer", arguments: { answerId: id } })).isError, true);
-    assert.deepEqual((await bob.callTool({ name: "list_answers", arguments: {} })).structuredContent, { answers: [] });
+    assert.deepEqual((await bob.callTool({ name: "list_answers", arguments: {} })).structuredContent, { total: 0, answers: [] });
     await assert.rejects(bob.readResource({ uri }));
     assert.equal(storage.downloads, 2, "other principals are denied before download");
     const prefix = "essayEnvironments/staging/users/" + principalOwnerKey(issuer, "alice") + "/answers/";

@@ -233,3 +233,53 @@ test("export_answer keeps the files already made when one format fails, and pass
     }
   });
 });
+
+test("list_answers pages newest first and searches titles, exams, question numbers and questions", async () => {
+  await withStore(async (store) => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+    for (let index = 0; index < 45; index += 1) await store.saveAnswer({ ...sample(`題目${index}`), updatedAt: at(index) });
+    await store.saveAnswer({ ...sample("Ｍ-Police 應用"), exam: "115年警察特考", questionNo: 2, question: "何謂零信任（Zero Trust）？", updatedAt: at(50) } as AnswerDocument);
+    const client = await connect(store);
+    const list = async (args: Record<string, unknown> = {}) => {
+      const result = await client.callTool({ name: "list_answers", arguments: args });
+      assert.equal(result.isError, undefined, text(result));
+      return { ...result.structuredContent as { answers: Array<{ title: string }>; total: number; nextOffset?: number }, text: text(result) };
+    };
+    try {
+      const first = await list(), second = await list({ offset: first.nextOffset }), third = await list({ offset: second.nextOffset });
+      assert.deepEqual([first, second, third].map((page) => [page.answers.length, page.total, page.nextOffset]), [[20, 46, 20], [20, 46, 40], [6, 46, undefined]]);
+      assert.equal(new Set([first, second, third].flatMap((page) => page.answers.map((answer) => answer.title))).size, 46);
+      assert.ok(first.answers.some((answer) => answer.title === "題目44") && !first.answers.some((answer) => answer.title === "題目0"));
+      assert.match(first.text, /目前有 46 份已儲存答案，這次列出最近更新的第 1–20 份（下列依考試、題號排列）。其餘用 offset=20/);
+      assert.ok(first.text.includes(`「Ｍ-Police 應用」（${(first.answers[0] as { id?: string }).id}，第 1 版，更新於 ${at(50)}）`), first.text);
+      for (const query of ["零信任", "zero trust", "m-police", "115年 第2題", "115年 第 2 題", "  應用  "]) {
+        const found = await list({ query });
+        assert.deepEqual([found.total, found.answers[0]?.title, found.nextOffset], [1, "Ｍ-Police 應用", undefined], query);
+      }
+      assert.equal((await list({ query: "零信任 第3題" })).total, 0);
+      assert.equal((await list({ query: "第 5 題" })).total, 0, "a spaced question number must not match the year 115");
+      assert.match((await list({ query: "不存在" })).text, /^符合「不存在」的答案共 0 份。$/);
+      assert.deepEqual((await list({ offset: 99 })).answers, []);
+      assert.equal((await list({ query: "  " })).total, 46);
+    } finally { await client.close(); }
+  });
+});
+
+test("list_answers returns summaries without answer text", async () => {
+  await withStore(async (store) => {
+    const answer = { ...sample(), question: "請說明可行性評估。", exam: "114年警察特考", questionNo: 2 } as AnswerDocument;
+    await store.saveAnswer(answer);
+    await store.saveAnswer(sample("未分類題"));
+    const client = await connect(store);
+    try {
+      const result = await client.callTool({ name: "list_answers", arguments: {} });
+      assert.equal(result.isError, undefined, text(result));
+      const { answers } = result.structuredContent as { answers: Array<Record<string, unknown>> };
+      const saved = await store.getAnswer(answer.id);
+      assert.deepEqual(answers[0], { id: saved.id, templateId: saved.templateId, title: saved.title, exam: saved.exam,
+        questionNo: saved.questionNo, version: saved.version, updatedAt: saved.updatedAt });
+      assert.deepEqual(Object.keys(answers[1]).sort(), ["id", "templateId", "title", "updatedAt", "version"]);
+      assert.ok(!JSON.stringify(result).includes("政府建置資訊系統"), "answer text must stay out of the list");
+    } finally { await client.close(); }
+  });
+});

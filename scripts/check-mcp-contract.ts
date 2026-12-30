@@ -51,6 +51,8 @@ export const INTENTIONAL_DIFFERENCES = [{"path": "owner.tools[replace_texts];*.t
   reason: "Formatting tools append the 165 paper formatting limits; the base description stays the exact prefix." },
 { path: "owner.tools[export_docx,export_pdf,export_text];*.tools[reflow_answer]",
    reason: "User-approved removals: export_answer retains multi-format exports, version binding, overflow guards and TXT modes. reflow_answer only read a freshly computed snapshot; read_answer/check_layout already recompute layout." },
+{ path: "*.tools[list_answers].inputSchema.query,offset;*.tools[list_answers].outputSchema.additionalProperties",
+  reason: "Lists are paged summaries: optional query and offset select them, and the loosened output also returns total and nextOffset. Strip exactly these optional inputs before base comparison." },
 { path: "*.resourceTemplates[export-artifact].description",
    reason: "Export resource guidance names export_answer and export_exam_bundle instead of the removed legacy tools." }];
 export const BASE_COMMIT = "18cb1760160d2849039277c13546f168a0956329";
@@ -137,7 +139,7 @@ export const DESCRIPTION_CHANGES: Record<string, { before: string; after: string
   },
   "list_answers": {
     "before": "Use this when the user wants to find saved essay answers that can be reopened or edited.",
-    "after": "Find saved answers grouped by exam and ordered by question number. Reuse a known answerId instead of listing again."
+    "after": "Find saved answers, 20 most recently updated per call: search with query, continue with nextOffset. Summaries only; read_answer returns the text. Reuse a known answerId instead of listing again."
   },
   "list_templates": {
     "before": "Use this when the user wants to inspect available essay answer-sheet templates before creating an answer.",
@@ -205,10 +207,10 @@ export function withoutAddedInputs<T extends { tools: ContractTool[] }>(view: T)
   const writeTools = ["create_answer", "write_answer", "replace_text", "format_section", "insert_text", "delete_text", "render_answer_sheet"];
   return { ...view, tools: view.tools.map(original => {
     const tool = { ...original, inputSchema: withoutHangingIndent(original.inputSchema) as JsonSchema };
-    if (!writeTools.includes(tool.name)) return tool;
+    if (![...writeTools, "list_answers"].includes(tool.name)) return tool;
     const input = tool.inputSchema as JsonSchema;
     const properties = { ...input.properties as JsonSchema };
-    const added = ["responseDetail", ...(tool.name === "create_answer" ? ["exam", "questionNo", "lineTargets", "idempotencyKey", "layoutOptions", "examId"] : [])];
+    const added = tool.name === "list_answers" ? ["query", "offset"] : ["responseDetail", ...(tool.name === "create_answer" ? ["exam", "questionNo", "lineTargets", "idempotencyKey", "layoutOptions", "examId"] : [])];
     for (const name of added) {
       assert.ok(Object.hasOwn(properties, name), `${tool.name} missing declared addition ${name}`);
       assert.ok(!((input.required ?? []) as string[]).includes(name), `${tool.name}.${name} must be optional`);

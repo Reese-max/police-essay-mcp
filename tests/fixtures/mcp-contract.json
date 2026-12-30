@@ -29391,6 +29391,10 @@
       "reason": "User-approved removals: export_answer retains multi-format exports, version binding, overflow guards and TXT modes. reflow_answer only read a freshly computed snapshot; read_answer/check_layout already recompute layout."
     },
     {
+      "path": "*.tools[list_answers].inputSchema.query,offset;*.tools[list_answers].outputSchema.additionalProperties",
+      "reason": "Lists are paged summaries: optional query and offset select them, and the loosened output also returns total and nextOffset. Strip exactly these optional inputs before base comparison."
+    },
+    {
       "path": "*.resourceTemplates[export-artifact].description",
       "reason": "Export resource guidance names export_answer and export_exam_bundle instead of the removed legacy tools."
     }
