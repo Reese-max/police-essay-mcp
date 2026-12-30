@@ -152,7 +152,7 @@ HTTP 預設只綁定 `127.0.0.1`，但 tunnel 可以直接代理這個位址，�
    - `move_section` 把區塊移到另一個區塊之前或之後。
    - 插入、刪除或搬移後，手寫編號（壹、一、（一）、1.、（1））若不再連續，`renumber_items` 會依層級重新編號：標題自成一串，各區塊的段落各自一串，下層遇到上層項目時從 1 重新起算。
    - `set_line_targets` 設定各節目標行數（含標題與空行）；`check_layout` 會回報各節行數、與目標的差距，以及補滿或壓縮時該從哪一節增減。
-   - `update_answer_info` 修改標題、題目，或記錄這份答案屬於哪場考試、第幾題；`list_answers` 會依考試分組、依題號排序，只回傳標題、考試、題號、版本與更新時間，題目與內文用 `read_answer` 讀取。`duplicate_answer` 複製目前內容成一份新答案，用來試寫另一個版本。
+   - `update_answer_info` 修改標題、題目，或記錄這份答案屬於哪場考試、第幾題；`list_answers` 每次列出最近更新的 20 份摘要（標題、考試、題號、版本與更新時間），頁內依考試分組、依題號排序；`query` 搜尋標題、考試、題號與題目，`offset` 帶上次的 `nextOffset` 接著列，內文用 `read_answer` 讀取。`duplicate_answer` 複製目前內容成一份新答案，用來試寫另一個版本。
 7. `fits=true` 後呼叫 `export_answer`（可選填 `expectedVersion`，不符時回傳 `VERSION_CONFLICT`）。`files` 內附不含檔名的隨機 `exportUri` 與 `resource_link`；remote owner client 可在 24 小時內用 `resources/read` 取回 bytes。
    - `export_answer(expectedVersion)` 釘選版本，一次輸出同一版本的 Word 與 PDF（`formats` 可選 `docx`、`pdf`、`txt`），檔名例如 `114年警察特考_第1題_資訊系統可行性評估.docx`；設定 `ESSAY_PUBLIC_BASE_URL` 時另附直接下載連結。
 8. 使用者明確要求永久刪除時，以 `read_answer` / `list_answers` 取得目前版本，再呼叫 `delete_answer`（必須帶 `expectedVersion`）。答案、全部修改紀錄與匯出檔一併刪除，無法復原；唯讀 credential 看不到此工具。

@@ -38,7 +38,7 @@ import {
 import { describeChanges } from "./changes.js";
 import { renumberItems } from "./numbering.js";
 import { describeLines, describeTargetChanges, planLines, layoutWarnings } from "./planning.js";
-import { answerFileName, describeAnswerList, describeInfoChanges, encodeStrict, sortAnswers, type ExportFormat } from "./answer-info.js";
+import { answerFileName, describeAnswerList, describeInfoChanges, findAnswers, encodeStrict, sortAnswers, type ExportFormat } from "./answer-info.js";
 import { exportDocx, exportPdf, exportText, exportPdfBundle, exportDocxBundle, exportParagraphTextBundle, outputPageCount, withTemporaryExport } from "./exporters.js";
 import { layoutSections, summarizeLayout } from "./layout.js";
 import { FileStore, isStoreNotFound, isStoreConflict, conflictBackoff, safeId, type EssayStore } from "./storage.js";
@@ -59,6 +59,8 @@ const answerIdSchema = z.string().regex(/^ans_[A-Za-z0-9-]+$/);
 // tools/list sends every outputSchema on each connection; inlining the full nested answer/layout
 // schemas made it ~262 KB. Output schemas keep the key fields typed and let nested detail
 // (paragraphs, formats, rendered lines) pass through unchanged in structuredContent.
+/** Answers per list_answers call; small enough for every client. */
+const LIST_PAGE_SIZE = 20;
 const answerSummarySchema = answerDocumentSchema.pick({ id: true, templateId: true, title: true, version: true }).loose();
 const layoutSummarySchema = layoutReportSchema.pick({
   capacity: true, totalLines: true, pagesUsed: true, overflowLines: true, remainingLines: true, fits: true, status: true,
@@ -881,16 +883,25 @@ export function createEssayMcpServer(store: EssayStore = new FileStore(),
     {
       title: "列出申論答案",
       description: "Use this when the user wants to find saved essay answers that can be reopened or edited.",
-      inputSchema: {},
-      outputSchema: z.object({ answers: z.array(answerSummarySchema) }),
+      inputSchema: {
+        query: z.string().max(200).optional().describe("Words that must all appear in the title, exam, question number (第2題) or question text."),
+        offset: z.number().int().min(0).default(0).describe("nextOffset from the previous page."),
+      },
+      outputSchema: z.object({ answers: z.array(answerSummarySchema) }).loose(),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
-    async () => {
-      const answers = sortAnswers(await store.listAnswers());
+    async ({ query, offset }) => {
+      const found = findAnswers(await store.listAnswers(), query);
+      const page = sortAnswers(found.slice(offset, offset + LIST_PAGE_SIZE));
+      const end = offset + page.length;
+      const nextOffset = end < found.length ? end : undefined;
+      const matched = query?.trim() ? `符合「${query.trim()}」的答案共 ${found.length} 份` : `目前有 ${found.length} 份已儲存答案`;
+      const shown = page.length === found.length ? "" : page.length ? `，這次列出最近更新的第 ${offset + 1}–${end} 份（下列依考試、題號排列）` : "，這一頁沒有答案";
+      const more = nextOffset === undefined ? "" : `其餘用 offset=${nextOffset} 接著列，或用 query 搜尋。`;
       // Summaries only: full sections of a large library exceed client result limits; read_answer returns them.
-      return { structuredContent: { answers: answers.map(({ id, templateId, title, exam, questionNo, version, updatedAt }) =>
+      return { structuredContent: { total: found.length, nextOffset, answers: page.map(({ id, templateId, title, exam, questionNo, version, updatedAt }) =>
           ({ id, templateId, title, exam, questionNo, version, updatedAt })) },
-        content: textContent([`目前有 ${answers.length} 份已儲存答案。`, ...describeAnswerList(answers)].join("\n")) };
+        content: textContent([`${matched}${shown}。${more}`, ...describeAnswerList(page)].join("\n")) };
     },
   );
 

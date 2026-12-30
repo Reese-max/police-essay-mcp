@@ -28,8 +28,18 @@ export function sortAnswers<T extends Pick<AnswerDocument, "title" | "exam" | "q
     || left.title.localeCompare(right.title, "zh-Hant"));
 }
 
+/** Answers whose exam, question number, title or question contains every word of query, most recently updated first. */
+export function findAnswers<T extends Pick<AnswerDocument, "id" | "title" | "exam" | "questionNo" | "question" | "updatedAt">>(answers: T[], query = ""): T[] {
+  const fold = (value: string) => value.normalize("NFKC").toLowerCase().replace(/第\s*(\d+)\s*題/gu, "第$1題");
+  const words = fold(query).split(/\s+/u).filter(Boolean);
+  return answers.filter(({ exam, questionNo, title, question }) => {
+    const target = fold([exam, questionNo && `第${questionNo}題`, title, question].filter(Boolean).join("\n"));
+    return words.every((word) => target.includes(word));
+  }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
+}
+
 /** 【exam】 headers with one line per answer, for list_answers. */
-export function describeAnswerList(answers: Array<Pick<AnswerDocument, "id" | "title" | "exam" | "questionNo" | "version">>): string[] {
+export function describeAnswerList(answers: Array<Pick<AnswerDocument, "id" | "title" | "exam" | "questionNo" | "version"> & { updatedAt?: string }>): string[] {
   const lines: string[] = [];
   let group: string | undefined | null = null;
   for (const answer of sortAnswers(answers)) {
@@ -37,7 +47,7 @@ export function describeAnswerList(answers: Array<Pick<AnswerDocument, "id" | "t
       group = answer.exam;
       lines.push(`【${group ?? "未分類"}】`);
     }
-    lines.push(`・${answer.questionNo === undefined ? "" : `第${answer.questionNo}題 `}「${answer.title}」（${answer.id}，第 ${answer.version} 版）`);
+    lines.push(`・${answer.questionNo === undefined ? "" : `第${answer.questionNo}題 `}「${answer.title}」（${answer.id}，第 ${answer.version} 版${answer.updatedAt ? `，更新於 ${answer.updatedAt}` : ""}）`);
   }
   return lines;
 }

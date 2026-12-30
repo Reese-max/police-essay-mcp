@@ -16,7 +16,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
   read_answer: "Read the complete answer, section IDs, current version and rendered lines; no canvas. Before compression obtain the full original, not just a layout summary; reuse full text already available.",
   load_exam_paper: "Load template geometry and formatting rules. Before allocating proportional line targets, load the suitable known/default template if its capacity is not already available; no preceding list_templates is needed. Layout summaries are not full original text or substitutes for per-answer check_layout.",
   list_templates: "List templates only when choosing a non-default paper (ids are paper specs, not subject tags); omitting templateId selects the 165 original paper.",
-  list_answers: "Find saved answers grouped by exam and ordered by question number; summaries only, use read_answer for the text. Reuse a known answerId instead of listing again.",
+  list_answers: "Find saved answers, 20 most recently updated per call: search with query, continue with nextOffset. Summaries only; read_answer returns the text. Reuse a known answerId instead of listing again.",
   update_answer_info: "Edit title, exam, question number, question or layout options at expectedVersion. templateId switches to a same-layout template (e.g. 165 standard or handwriting font).",
   duplicate_answer: "Copy content, formatting and targets into an independent version-1 answer; do not duplicate merely to edit the original.",
   export_answer: "Export pinned answers as Word and PDF by default; TXT is also available. First check_layout at the final version; pin that checked version and provide both returned download links without another confirmation.",
@@ -34,7 +34,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
 export const PAPER_FORMAT_INSTRUCTION = "165 原稿紙模板（police_information_essay_165）只接受靠左、非粗體、非斜體的標準楷書；使用者要求粗體、斜體、置中、靠右或分散對齊時，直接說明不支援，不要嘗試寫入。既有答案可用 update_answer_info(templateId) 切換同版面範本來換字型，無須重建。舊代碼 police_information_essay_166 保留為相容別名、不再列出；既有答案沿用儲存的代碼，不遷移，兩者版面相同，顯示名稱均為「165 原稿紙・兩頁申論」。";
 
 export const EDIT_INSTRUCTION = [
-  "依任務選流程：新建多題先 start_exam，保留 examId 供建立、進度、總覽及合輯匯出使用；續做或前次中斷先 get_exam_progress（不知 examId 時省略），依 nextStep 接續，只回報 summary 一次，不重做已完成題目、不逐步旁白。既有答案沿用已知 answerId；未知才 list_answers 一次。",
+  "依任務選流程：新建多題先 start_exam，保留 examId 供建立、進度、總覽及合輯匯出使用；續做或前次中斷先 get_exam_progress（不知 examId 時省略），依 nextStep 接續，只回報 summary 一次，不重做已完成題目、不逐步旁白。既有答案沿用已知 answerId；未知才用 list_answers 的 query 搜尋。",
   "完整草稿入紙保留全部節、標題、順序與原文。要求依內容比例配置行數目標時，容量未知先 load_exam_paper，已有適用模板不先 list_templates。總預算依使用者明訂行數，未指定則用該題整份答題紙容量，僅扣除引擎確認不屬各節的固定占行。依各節文字量與論點份量分配含標題及段距的正整數目標，依餘數補齊取整差額，合計等於可分配預算。目標是作答額度，不是短稿目前使用行數；不為達標擴寫、加空白或改動原稿。",
   "自行撰寫答案時寧精勿長，寫完採分點與亮點即止；165 原稿紙兩頁 44 行約容納 650–700 字（含標題、縮排與懸掛），這是上限不是目標；建立後若超頁就精簡到 fits 再回報，原稿保留限制只適用使用者提供的草稿，不因自己寫的論點而停在超頁。",
   "自行撰寫答案時依國考申論書的「最整齊縮格格式」：前言、結語各寫成無 heading 的節（長度依【申論寫作規則】第13、16條）。題目有幾問就有幾個大標，順序同題目，各成一節，heading 寫如「一、績效管理的定義：」——標題約半行並沿用題目用語、以冒號結尾；其下「(一)○○：」「1.○○：」「⑴內容」各自成段，不併段；每個重點項一到兩行（含編號約 35 字以內），寧可多列幾項，不把一項寫長。標號依 一、→(一)→1.→⑴ 最多四層，儘量不寫到 a.b.c.，整份答案不加總標題編號、不用「壹、」，同層連號不跳層。標題由引擎獨佔一行，編號放左、內文統一從第 3 格對齊，勿自行設定縮排，layoutOptions 保留預設勿關閉。各節行數約為配分×1.5 含標題（例：5 分約 7–8 行），同層篇幅相當，一節超過 5 行就再分中、小標；標題獨佔一行會多佔行，配置與壓縮時預留。check_layout notes 列出「結構提醒」或「格式提醒」時，依提示就地修正（replace_text／write_answer／update_answer_info）並再查，不改動實質內容。",
